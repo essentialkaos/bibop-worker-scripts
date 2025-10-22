@@ -3,7 +3,7 @@
 ################################################################################
 
 APP="run.sh"
-VER="1.4.1"
+VER="1.4.2"
 
 ################################################################################
 
@@ -112,15 +112,13 @@ main() {
 
 # Check system before starting tests
 #
-# 1: Variable Description (Type)
-#
 # Code: No
 # Echo: No
 prepare() {
   os_version=$(grep 'CPE_NAME' /etc/os-release | tr -d '"' | cut -d':' -f5)
 
   case "$os_version" in
-    "7"|"8"|"9") ;;
+    "8"|"9"|"10") ;;
     *) error "Unknown or unsupported OS"
        exit 1 ;;
   esac
@@ -128,7 +126,7 @@ prepare() {
 
 # Start testing process
 #
-# 1: Branch name (String)
+# 1: Branch name (String) [Optional]
 #
 # Code: No
 # Echo: No
@@ -179,7 +177,7 @@ checkout() {
   else
     pushd kaos-repo &> /dev/null || return
 
-    show "Fetching the latests changes from repository…" $BOLD
+    show "Fetching the latest changes from the repository…" $BOLD
     
     git pull &> /dev/null
     status=$?
@@ -191,7 +189,7 @@ checkout() {
     error "Can't checkout repository with specs and recipes"
     exit 1
   else
-    show "The latests version of specs and recipes successfully fetched" $GREEN
+    show "The latest version of specs and recipes successfully fetched" $GREEN
   fi
 
   popd &> /dev/null || return
@@ -229,17 +227,12 @@ updatePackages() {
     fi
   fi
 
-  if [[ $os_version -eq 7 ]] ; then
-    if ! execCmd yum install -y yum-plugin-priorities ; then
-      error "Can't install yum-plugin-priorities package"
-      return 1
-    fi
-  fi
-
-  # Try to enable CodeReady Builder repository
   if [[ $os_version -eq 9 ]] ; then
     execCmd dnf config-manager --set-enabled crb
     execCmd dnf config-manager --set-enabled ol9_codeready_builder
+  elif [[ $os_version -eq 10 ]] ; then
+    execCmd dnf config-manager --set-enabled crb
+    execCmd dnf config-manager --set-enabled ol10_codeready_builder
   fi
 
   if ! removeConflictingPackages ; then
@@ -410,7 +403,7 @@ error() {
 # Echo: No
 usage() {
   show ""
-  show "${CL_BOLD}Usage:${CL_NORM} ./$APP ${CL_GREEN}{options}${CL_NORM} branch"
+  show "${CL_BOLD}Usage:${CL_NORM} ./$APP ${CL_GREEN}{options}${CL_NORM} ${CL_DARK}branch${CL_NORM}"
   show ""
   show "Options" $BOLD
   show ""
