@@ -3,7 +3,7 @@
 ################################################################################
 
 APP="update.sh"
-VER="1.4.0"
+VER="1.4.1"
 
 ################################################################################
 
@@ -129,11 +129,6 @@ updateBibop() {
     error "Can't download bibop binary"
     exit 1
   fi
-
-  chmod +x bibop
-
-  # shellcheck disable=SC2216
-  yes | mv bibop /usr/bin/ &> /dev/null
 
   printStatusDot
 }
