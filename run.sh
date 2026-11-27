@@ -115,7 +115,7 @@ main() {
 # Code: No
 # Echo: No
 prepare() {
-  os_version=$(grep 'CPE_NAME' /etc/os-release | tr -d '"' | cut -d':' -f5)
+  os_version=$(rpm -E '%{rhel}')
 
   case "$os_version" in
     "8"|"9"|"10") ;;
