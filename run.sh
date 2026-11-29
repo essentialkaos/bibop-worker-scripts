@@ -3,7 +3,7 @@
 ################################################################################
 
 APP="run.sh"
-VER="1.4.2"
+VER="1.5.0"
 
 ################################################################################
 
@@ -66,8 +66,10 @@ LOG_FILE="$MAIN_DIR/bibop.log"
 
 ################################################################################
 
-SUPPORTED_OPTS="!validate !prepare !recheck !verbose !no_color !help !version"
-SHORT_OPTS="V:!validate P:!prepare R:!recheck nc:!no_color h:!help v:!version"
+SUPPORTED_OPTS="!validate !prepare !recheck !verbose !no_color !help !version  
+ kaos_user"
+SHORT_OPTS="V:!validate P:!prepare R:!recheck nc:!no_color k:kaos_user 
+ h:!help v:!version"
 
 ################################################################################
 
@@ -206,22 +208,34 @@ updatePackages() {
 
   show "Cleaning cache…" $BOLD
 
-  if ! execCmd yum clean all ; then
-    error "Can't clean yum/dnf cache"
+  if ! execCmd dnf clean all ; then
+    error "Can't clean dnf cache"
     return 1
   fi
 
   show "Installing required repositories…" $BOLD
 
   if ! rpm -q kaos-repo &> /dev/null ; then
-    if ! execCmd yum install -y "https://pkgs.kaos.st/kaos-repo-latest.el${os_version}.noarch.rpm" ; then
+    if ! execCmd dnf install -y "https://pkgs.kaos.st/kaos-repo-latest.el${os_version}.noarch.rpm" ; then
       error "Can't install kaos-repo package"
       return 1
+    fi
+
+    if [[ -n "$kaos_user" ]] ; then
+      if ! execCmd dnf config-manager --save --setopt=kaos-release.username="$kaos_user" ; then
+        error "Can't configure kaos-repo user for release repository"
+        return 1
+      fi
+
+      if ! execCmd dnf config-manager --save --setopt=kaos-testing.username="$kaos_user" ; then
+        error "Can't configure kaos-repo user for testing repository"
+        return 1
+      fi
     fi
   fi
 
   if ! rpm -q epel-release &> /dev/null ; then
-    if ! execCmd yum install -y epel-release ; then
+    if ! execCmd dnf install -y epel-release ; then
       error "Can't install epel-release package"
       return 1
     fi
@@ -241,17 +255,17 @@ updatePackages() {
 
   show "Updating system packages…" $BOLD
 
-  if ! execCmd yum clean expire-cache ; then
-    error "Can't clean yum/dnf cache"
+  if ! execCmd dnf clean expire-cache ; then
+    error "Can't clean dnf cache"
     return 1
   fi
 
   # Try to update almalinux-release with new keys before updating all package
   if rpm -q almalinux-release &> /dev/null ; then
-    execCmd yum -y update almalinux-release
+    execCmd dnf -y update almalinux-release
   fi
   
-  if ! execCmd yum -y update ; then
+  if ! execCmd dnf -y update ; then
     error "Can't update system packages"
     return 1
   fi
@@ -262,7 +276,7 @@ updatePackages() {
 
   show "Installing required packages…" $BOLD
 
-  if ! execCmd yum -y install nano git curl wget gcc ; then
+  if ! execCmd dnf -y install nano git curl wget gcc ; then
     error "Can't install required packages"
     return 1
   fi
@@ -285,7 +299,7 @@ updatePackages() {
 # Echo: No
 removeConflictingPackages() {
   if rpm -q cloud-init &> /dev/null ; then
-    if ! execCmd yum remove -y cloud-init ; then
+    if ! execCmd dnf remove -y cloud-init ; then
       error "Can't remove cloud-init package"
     fi
   fi
@@ -293,7 +307,7 @@ removeConflictingPackages() {
   if [[ $os_version -le 8 ]] ; then
     if rpm -q libevent &> /dev/null ; then
       show "Removing libevent package…" $BOLD
-      if ! execCmd yum remove -y libevent ; then
+      if ! execCmd dnf remove -y libevent ; then
         error "Can't remove libevent package"
         return 1
       fi
@@ -407,13 +421,14 @@ usage() {
   show ""
   show "Options" $BOLD
   show ""
-  show "  ${CL_GREEN}--prepare, -P${CL_NORM} ${CL_DARK}....${CL_NORM} Prepare system for tests"
-  show "  ${CL_GREEN}--validate, -V${CL_NORM} ${CL_DARK}...${CL_NORM} Validate recipes ${CL_DARK}(dry run)${CL_NORM}"
-  show "  ${CL_GREEN}--recheck, -R${CL_NORM} ${CL_DARK}....${CL_NORM} Recheck failed tests"
-  show "  ${CL_GREEN}--verbose${CL_NORM} ${CL_DARK}........${CL_NORM} Verbose output"
-  show "  ${CL_GREEN}--no-color, -nc${CL_NORM} ${CL_DARK}..${CL_NORM} Disable colors in output"
-  show "  ${CL_GREEN}--help, -h${CL_NORM} ${CL_DARK}.......${CL_NORM} Show this help message"
-  show "  ${CL_GREEN}--version, -v${CL_NORM} ${CL_DARK}....${CL_NORM} Show information about version"
+  show "  ${CL_GREEN}--prepare, -P${CL_NORM} ${CL_DARK}.........${CL_NORM} Prepare system for tests"
+  show "  ${CL_GREEN}--validate, -V${CL_NORM} ${CL_DARK}........${CL_NORM} Validate recipes ${CL_DARK}(dry run)${CL_NORM}"
+  show "  ${CL_GREEN}--recheck, -R${CL_NORM} ${CL_DARK}.........${CL_NORM} Recheck failed tests"
+  show "  ${CL_GREEN}--kaos-user, -k${CL_NORM} ${CL_GREY}user${CL_NORM} ${CL_DARK}..${CL_NORM} Name of user for kaos-repo"
+  show "  ${CL_GREEN}--verbose${CL_NORM} ${CL_DARK}.............${CL_NORM} Verbose output"
+  show "  ${CL_GREEN}--no-color, -nc${CL_NORM} ${CL_DARK}.......${CL_NORM} Disable colors in output"
+  show "  ${CL_GREEN}--help, -h${CL_NORM} ${CL_DARK}............${CL_NORM} Show this help message"
+  show "  ${CL_GREEN}--version, -v${CL_NORM} ${CL_DARK}.........${CL_NORM} Show information about version"
   show ""
   show "Examples" $BOLD
   show ""
